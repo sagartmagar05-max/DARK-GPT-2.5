@@ -1,0 +1,6 @@
+{
+  "name": "Dark GPT",
+  "description": "Dark-mode Android voice assistant with offline device control, calls, messages, and online Gemini AI intelligence",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

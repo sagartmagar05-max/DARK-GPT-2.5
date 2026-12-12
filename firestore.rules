@@ -1,0 +1,293 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'sagartmagar05@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.preferredLanguage in ['ENGLISH', 'NEPALI', 'HINDI', 'JAPANESE', 'AUTO'] &&
+             data.voiceGender in ['FEMALE', 'NEUTRAL'] &&
+             data.personality in ['DARK_ASSISTANT', 'FRIENDLY_GIRL', 'SENIOR_DEV', 'STUDY_TUTOR', 'FILM_DIRECTOR'] &&
+             data.ttsEnabled is bool &&
+             data.plan in ['FREE', 'PLUS', 'PRO'] &&
+             (!('planExpiresAtMillis' in data) || (data.planExpiresAtMillis is int && data.planExpiresAtMillis >= 0 && data.planExpiresAtMillis <= 9999999999999)) &&
+             data.dailyRequestsUsed is int && data.dailyRequestsUsed >= 0 && data.dailyRequestsUsed <= 10000 &&
+             data.lastUsageDate is string && data.lastUsageDate.size() >= 8 && data.lastUsageDate.size() <= 20 &&
+             data.totalRequests is int && data.totalRequests >= 0 && data.totalRequests <= 10000000 &&
+             data.banned is bool;
+    }
+
+    function isValidPaymentRequest(data) {
+      return data.requestId is string && isValidId(data.requestId) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() <= 160 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+             data.planRequested in ['PLUS', 'PRO'] &&
+             ((data.planRequested == 'PLUS' && data.amount == 199) || (data.planRequested == 'PRO' && data.amount == 499)) &&
+             data.screenshotBase64 is string && data.screenshotBase64.size() >= 100 && data.screenshotBase64.size() <= 350000 &&
+             data.note is string && data.note.size() <= 200 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.reviewedBy is string && data.reviewedBy.size() <= 160;
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             (!('conversationId' in data) || isValidId(data.conversationId)) &&
+             data.role in ['USER', 'MODEL'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 12000 &&
+             data.mode in ['CHAT', 'CODE', 'GAMES', 'IDEAS', 'IMAGE', 'VIDEO', 'DOCS', 'VOICE'] &&
+             data.favorite is bool;
+    }
+
+    function isValidConversation(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+             data.pinned is bool &&
+             data.favorite is bool;
+    }
+
+    function isValidAiCreation(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.mediaType in ['IMAGE', 'VIDEO', 'GAME', 'CODE', 'DOC'] &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 1000 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.aspectRatio in ['1:1', '16:9', '9:16', '3:4', '4:3'] &&
+             data.localFileName is string && data.localFileName.size() >= 1 && data.localFileName.size() <= 200 &&
+             data.sceneCount is int && data.sceneCount >= 0 && data.sceneCount <= 10 &&
+             (!('scriptSummary' in data) || (data.scriptSummary is string && data.scriptSummary.size() <= 4000)) &&
+             data.favorite is bool;
+    }
+
+    function isValidFeatureConfig(data) {
+      return data.imageGenEnabled is bool &&
+             data.videoGenEnabled is bool &&
+             data.codeHelperEnabled is bool &&
+             data.gameCreatorEnabled is bool &&
+             data.docToolsEnabled is bool &&
+             data.freeDailyLimit is int && data.freeDailyLimit >= 1 && data.freeDailyLimit <= 500 &&
+             (!('plusDailyLimit' in data) || (data.plusDailyLimit is int && data.plusDailyLimit >= 10 && data.plusDailyLimit <= 5000)) &&
+             data.proDailyLimit is int && data.proDailyLimit >= 10 && data.proDailyLimit <= 10000;
+    }
+
+    function isValidSystemLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.feature is string && data.feature.size() >= 1 && data.feature.size() <= 60 &&
+             data.severity in ['INFO', 'WARN', 'ERROR'] &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 1000;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    match /app_config/{docId} {
+      allow get: if isSignedIn() && docId == 'features';
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+                               docId == 'features' &&
+                               incoming().keys().hasAll(['imageGenEnabled', 'videoGenEnabled', 'codeHelperEnabled', 'gameCreatorEnabled', 'docToolsEnabled', 'freeDailyLimit', 'plusDailyLimit', 'proDailyLimit', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['imageGenEnabled', 'videoGenEnabled', 'codeHelperEnabled', 'gameCreatorEnabled', 'docToolsEnabled', 'freeDailyLimit', 'plusDailyLimit', 'proDailyLimit', 'updatedAt']) &&
+                               isValidTimestamp(incoming().updatedAt) &&
+                               isValidFeatureConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /system_logs/{logId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll(['userId', 'feature', 'severity', 'message', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'feature', 'severity', 'message', 'createdAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidSystemLog(incoming());
+      allow update: if false;
+    }
+
+    match /payment_requests/{requestId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isOwner(incoming().userId) &&
+                       incoming().requestId == requestId &&
+                       incoming().status == 'PENDING' &&
+                       incoming().reviewedBy == '' &&
+                       incoming().keys().hasAll(['requestId', 'userId', 'userEmail', 'userName', 'planRequested', 'amount', 'screenshotBase64', 'note', 'status', 'reviewedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['requestId', 'userId', 'userEmail', 'userName', 'planRequested', 'amount', 'screenshotBase64', 'note', 'status', 'reviewedBy', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPaymentRequest(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(requestId) &&
+                       isValidPaymentRequest(incoming()) &&
+                       incoming().requestId == existing().requestId &&
+                       incoming().userId == existing().userId &&
+                       incoming().planRequested == existing().planRequested &&
+                       incoming().amount == existing().amount &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().status in ['APPROVED', 'REJECTED'] &&
+                       incoming().reviewedBy.size() >= 3 &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']);
+
+      allow delete: if isAdmin() || isOwner(existing().userId);
+    }
+
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().plan == 'FREE' &&
+                       incoming().get('planExpiresAtMillis', 0) == 0 &&
+                       incoming().banned == false &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'voiceGender', 'personality', 'ttsEnabled', 'plan', 'dailyRequestsUsed', 'lastUsageDate', 'totalRequests', 'banned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'photoUrl', 'preferredLanguage', 'voiceGender', 'personality', 'ttsEnabled', 'plan', 'planExpiresAtMillis', 'dailyRequestsUsed', 'lastUsageDate', 'totalRequests', 'banned', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         (
+                           isOwner(userId) &&
+                           incoming().plan == existing().plan &&
+                           incoming().get('planExpiresAtMillis', 0) == existing().get('planExpiresAtMillis', 0) &&
+                           incoming().banned == existing().banned &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'preferredLanguage', 'voiceGender', 'personality', 'ttsEnabled', 'dailyRequestsUsed', 'lastUsageDate', 'totalRequests', 'updatedAt'])
+                         ) ||
+                         (
+                           isOwner(userId) &&
+                           existing().plan in ['PLUS', 'PRO'] &&
+                           existing().get('planExpiresAtMillis', 0) > 0 &&
+                           request.time.toMillis() >= existing().get('planExpiresAtMillis', 0) &&
+                           incoming().plan == 'FREE' &&
+                           incoming().get('planExpiresAtMillis', 0) == 0 &&
+                           incoming().banned == existing().banned &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'planExpiresAtMillis', 'dailyRequestsUsed', 'lastUsageDate', 'totalRequests', 'updatedAt'])
+                         ) ||
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'planExpiresAtMillis', 'banned', 'dailyRequestsUsed', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+
+      match /chats/{chatId} {
+        allow get: if isOwner(userId) && isValidId(chatId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(chatId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'mode', 'favorite', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'conversationId', 'role', 'text', 'mode', 'favorite', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidChatMessage(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(chatId) &&
+                         isValidChatMessage(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'favorite', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(chatId);
+      }
+
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'lastMessagePreview', 'pinned', 'favorite', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'lastMessagePreview', 'pinned', 'favorite', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidConversation(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'lastMessagePreview', 'pinned', 'favorite', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+      }
+
+      match /creations/{creationId} {
+        allow get: if isOwner(userId) && isValidId(creationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(creationId) &&
+                         incoming().keys().hasAll(['userId', 'mediaType', 'prompt', 'title', 'aspectRatio', 'localFileName', 'sceneCount', 'favorite', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'mediaType', 'prompt', 'title', 'aspectRatio', 'localFileName', 'sceneCount', 'scriptSummary', 'favorite', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidAiCreation(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(creationId) &&
+                         isValidAiCreation(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'favorite', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(creationId);
+      }
+    }
+  }
+}

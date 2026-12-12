@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Dark GPT</string>
+    <string name="tagline">Ask • Create • Explore</string>
+    <string name="subtitle_assistant">Your Ultimate AI Assistant</string>
+    <string name="subtitle_drawer">AI Beyond Imagination</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_image">Image</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_profile">Profile</string>
+    <string name="input_placeholder">Message DARK GPT…</string>
+    <string name="image_prompt_placeholder">Enter prompt…</string>
+    <string name="video_prompt_placeholder">Describe your AI video scene…</string>
+    <string name="send_cd">Send message</string>
+    <string name="mic_cd">Voice input</string>
+    <string name="logo_cd">Dark GPT emblem</string>
+    <string name="menu_cd">Open navigation menu</string>
+    <string name="back_cd">Go back</string>
+</resources>

@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Dark GPT user profile, preferences, plan tier (FREE/PLUS/PRO), 30-day expiry, and daily rate-limit counters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["ENGLISH", "NEPALI", "HINDI", "JAPANESE", "AUTO"]
+        },
+        "voiceGender": {
+          "type": "string",
+          "enum": ["FEMALE", "NEUTRAL"]
+        },
+        "personality": {
+          "type": "string",
+          "enum": ["DARK_ASSISTANT", "FRIENDLY_GIRL", "SENIOR_DEV", "STUDY_TUTOR", "FILM_DIRECTOR"]
+        },
+        "ttsEnabled": { "type": "boolean" },
+        "plan": {
+          "type": "string",
+          "enum": ["FREE", "PLUS", "PRO"]
+        },
+        "planExpiresAtMillis": { "type": "integer" },
+        "dailyRequestsUsed": { "type": "integer" },
+        "lastUsageDate": { "type": "string" },
+        "totalRequests": { "type": "integer" },
+        "banned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredLanguage",
+        "voiceGender",
+        "personality",
+        "ttsEnabled",
+        "plan",
+        "dailyRequestsUsed",
+        "lastUsageDate",
+        "totalRequests",
+        "banned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "User QR payment screenshot submission for 1-month PLUS (199) or PRO (499) activation, approved/rejected by admin.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "planRequested": { "type": "string", "enum": ["PLUS", "PRO"] },
+        "amount": { "type": "integer", "enum": [199, 499] },
+        "screenshotBase64": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestId",
+        "userId",
+        "userEmail",
+        "userName",
+        "planRequested",
+        "amount",
+        "screenshotBase64",
+        "note",
+        "status",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Per-user multilingual AI conversation message.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "MODEL"] },
+        "text": { "type": "string" },
+        "mode": {
+          "type": "string",
+          "enum": ["CHAT", "CODE", "GAMES", "IDEAS", "IMAGE", "VIDEO", "DOCS", "VOICE"]
+        },
+        "favorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "mode", "favorite", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "User chat session supporting rename, pin, favorite, date grouping, and deletion.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "lastMessagePreview": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "lastMessagePreview", "pinned", "favorite", "createdAt", "updatedAt"]
+    },
+    "AiCreation": {
+      "title": "AiCreation",
+      "description": "Metadata for AI images, videos, code projects, playable HTML games, and document summaries.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mediaType": {
+          "type": "string",
+          "enum": ["IMAGE", "VIDEO", "GAME", "CODE", "DOC"]
+        },
+        "prompt": { "type": "string" },
+        "title": { "type": "string" },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["1:1", "16:9", "9:16", "3:4", "4:3"]
+        },
+        "localFileName": { "type": "string" },
+        "sceneCount": { "type": "integer" },
+        "scriptSummary": { "type": "string" },
+        "favorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "mediaType",
+        "prompt",
+        "title",
+        "aspectRatio",
+        "localFileName",
+        "sceneCount",
+        "favorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeatureConfig": {
+      "title": "FeatureConfig",
+      "description": "Global admin-managed feature flags and daily usage limits.",
+      "type": "object",
+      "properties": {
+        "imageGenEnabled": { "type": "boolean" },
+        "videoGenEnabled": { "type": "boolean" },
+        "codeHelperEnabled": { "type": "boolean" },
+        "gameCreatorEnabled": { "type": "boolean" },
+        "docToolsEnabled": { "type": "boolean" },
+        "freeDailyLimit": { "type": "integer" },
+        "plusDailyLimit": { "type": "integer" },
+        "proDailyLimit": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "imageGenEnabled",
+        "videoGenEnabled",
+        "codeHelperEnabled",
+        "gameCreatorEnabled",
+        "docToolsEnabled",
+        "freeDailyLimit",
+        "plusDailyLimit",
+        "proDailyLimit",
+        "updatedAt"
+      ]
+    },
+    "SystemLog": {
+      "title": "SystemLog",
+      "description": "Client error and API diagnostic event visible to Admins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "feature": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARN", "ERROR"] },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "feature", "severity", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, plan tier, 30-day expiry, rate-limit counters, and preferences."
+    },
+    "/payment_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "QR payment screenshot submissions reviewed by admin sagartmagar05@gmail.com."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User conversation messages."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User chat sessions with pin, favorite, rename, and timestamps."
+    },
+    "/users/{userId}/creations/{creationId}": {
+      "schema": { "$ref": "#/entities/AiCreation" },
+      "description": "User generated creations metadata."
+    },
+    "/app_config/{docId}": {
+      "schema": { "$ref": "#/entities/FeatureConfig" },
+      "description": "Admin feature toggles and plan quotas at /app_config/features."
+    },
+    "/system_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SystemLog" },
+      "description": "Diagnostic error logs for Admin dashboard."
+    }
+  }
+}
